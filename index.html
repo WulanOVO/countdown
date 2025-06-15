@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>全屏秒数倒计时</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              primary: '#165DFF',
+              secondary: '#36CFC9',
+              dark: '#1D2129',
+            },
+            fontFamily: {
+              mono: ['Space Mono', 'Consolas', 'Monaco', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer utilities {
+        .content-auto {
+          content-visibility: auto;
+        }
+        .text-glow {
+          text-shadow: 0 0 15px rgba(22, 93, 255, 0.7);
+        }
+        .bg-gradient-dark {
+          background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+        .bg-gradient-light {
+          background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+      }
+    </style>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="dark:bg-gradient-dark bg-gradient-light min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden transition-colors duration-300"
+  >
+    <!-- 顶部导航 -->
+    <div
+      class="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10"
+    >
+      <div class="dark:text-white text-dark text-lg font-bold tracking-wider">
+        <i class="fa fa-clock-o mr-2" aria-hidden="true"></i>秒数倒计时
+      </div>
+      <div class="flex space-x-3">
+        <button
+          id="themeToggleBtn"
+          class="dark:text-white text-dark hover:text-primary transition-colors duration-300 focus:outline-none"
+        >
+          <i id="themeIcon" class="fa fa-moon-o text-xl" aria-hidden="true"></i>
+        </button>
+        <button
+          id="settingsBtn"
+          class="dark:text-white text-dark hover:text-primary transition-colors duration-300 focus:outline-none"
+        >
+          <i class="fa fa-cog text-xl" aria-hidden="true"></i>
+        </button>
+        <button
+          id="fullscreenBtn"
+          class="dark:text-white text-dark hover:text-primary transition-colors duration-300 focus:outline-none"
+        >
+          <i class="fa fa-expand text-xl" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 倒计时显示 -->
+    <div class="flex flex-col items-center justify-center">
+      <div
+        id="countdown"
+        class="font-mono font-bold dark:text-white text-dark text-center text-glow transition-all duration-300"
+      ></div>
+      <div
+        id="targetDateTime"
+        class="dark:text-white/70 text-dark/70 mt-4 text-center text-[clamp(1rem,3vw,1.5rem)] font-mono"
+      ></div>
+    </div>
+
+    <!-- 日期选择器 -->
+    <div
+      id="dateSelector"
+      class="fixed inset-0 bg-dark/90 flex items-center justify-center z-20 transform translate-y-full transition-transform duration-500 ease-in-out"
+    >
+      <div class="bg-white rounded-xl p-8 shadow-2xl w-full max-w-md mx-4">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-dark">设置目标日期</h2>
+          <button
+            id="closeDateSelector"
+            class="text-gray-500 hover:text-dark transition-colors"
+          >
+            <i class="fa fa-times text-xl" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label
+              for="targetDate"
+              class="block text-sm font-medium text-gray-700 mb-1"
+              >选择日期</label
+            >
+            <input
+              type="date"
+              id="targetDate"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+            />
+          </div>
+          <div>
+            <label
+              for="targetTime"
+              class="block text-sm font-medium text-gray-700 mb-1"
+              >选择时间</label
+            >
+            <input
+              type="time"
+              id="targetTime"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+            />
+          </div>
+          <div class="mt-6">
+            <button
+              id="setDateBtn"
+              class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-4 rounded-lg transition-all shadow-lg hover:shadow-primary/30"
+            >
+              设置倒计时
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      const savedTargetDate = localStorage.getItem('savedTargetDate');
+      const savedTargetTime = localStorage.getItem('savedTargetTime');
+
+      // 从localStorage获取保存的目标日期，如果没有则使用明天
+      let targetDate = savedTargetDate ? new Date(savedTargetDate) : tomorrow;
+
+      // 初始化程序
+      document.addEventListener('DOMContentLoaded', () => {
+        const dateInput = document.getElementById('targetDate');
+        const timeInput = document.getElementById('targetTime');
+
+        if (savedTargetDate) {
+          dateInput.value = savedTargetDate;
+        } else {
+          dateInput.value = formatDateForInput(tomorrow);
+        }
+        if (savedTargetTime) {
+          timeInput.value = savedTargetTime;
+        } else {
+          timeInput.value = '00:00';
+        }
+
+        // 更新倒计时和目标时间显示
+        updateCountdown();
+        updateTargetDateTime();
+        setInterval(updateCountdown, 1000);
+
+        // 初始化主题图标
+        updateThemeIcon();
+        // 初始化全屏图标
+        updateFullscreenIcon();
+
+        // 事件监听
+        document
+          .getElementById('settingsBtn')
+          .addEventListener('click', toggleDateSelector);
+        document
+          .getElementById('closeDateSelector')
+          .addEventListener('click', toggleDateSelector);
+        document
+          .getElementById('setDateBtn')
+          .addEventListener('click', setTargetDateTime);
+        document
+          .getElementById('fullscreenBtn')
+          .addEventListener('click', toggleFullscreen);
+        document
+          .getElementById('themeToggleBtn')
+          .addEventListener('click', toggleTheme);
+
+        // 监听全屏状态变化
+        document.addEventListener('fullscreenchange'， updateFullscreenIcon);
+
+        // 按ESC退出全屏
+        document.addEventListener('keydown', (e) => {
+          if (e。key === 'Escape') {
+            exitFullscreen();
+          }
+        });
+
+        // 窗口大小变化时调整字体大小
+        window.addEventListener('resize'， adjustFontSize);
+        adjustFontSize();
+      });
+
+      // 格式化日期为YYYY-MM-DD
+      function formatDateForInput(date) {
+        const year = date.getFullYear();
+        const month = String(date。getMonth() + 1).padStart(2, '0');
+        const day = String(date。getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      // 更新倒计时显示（按总秒数）
+      function updateCountdown() {
+        const now = new Date();
+        const diffMs = targetDate - now;
+
+        if (diffMs <= 0) {
+          document.getElementById('countdown').textContent = '0';
+          return;
+        }
+
+        // 计算总秒数
+        const totalSeconds = Math.floor(diffMs / 1000);
+
+        // 显示总秒数（无分隔符）
+        document.getElementById('countdown').textContent =
+          totalSeconds.toString();
+
+        // 调整字体大小以适应屏幕
+        adjustFontSize();
+      }
+
+      // 更新目标日期时间显示
+      function updateTargetDateTime() {
+        const options = {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        };
+
+        const formattedDate = targetDate.toLocaleString('zh-CN'， options);
+        document.getElementById(
+          'targetDateTime'
+        ).textContent = `目标时间: ${formattedDate}`;
+      }
+
+      // 调整字体大小以适应屏幕
+      function adjustFontSize() {
+        const countdownElement = document.getElementById('countdown');
+        const text = countdownElement.textContent;
+        const containerWidth = window.innerWidth * 0.9;
+
+        // 根据数字长度估算字体大小
+        let fontSize = Math.min(
+          containerWidth / (text。length * 0.6),
+          window.innerHeight * 0.4
+        );
+
+        // 设置最大和最小字体限制
+        fontSize = Math.max(Math。min(fontSize， 200), 40);
+
+        countdownElement.style.fontSize = `${fontSize}px`;
+      }
+
+      // 切换日期选择器显示
+      function toggleDateSelector() {
+        const dateSelector = document.getElementById('dateSelector');
+        dateSelector.classList.toggle('translate-y-full');
+        dateSelector.classList.toggle('translate-y-0');
+      }
+
+      // 设置目标日期
+      function setTargetDateTime() {
+        const dateInput = document.getElementById('targetDate').value;
+        const timeInput = document.getElementById('targetTime').value;
+
+        // 保存用户设置的日期和时间
+        localStorage.setItem('savedTargetDate', dateInput);
+        localStorage.setItem('savedTargetTime', timeInput);
+
+        if (!dateInput) {
+          alert('请选择日期');
+          return;
+        }
+
+        // 组合日期和时间
+        const [year, month, day] = dateInput.split('-');
+        const [hours, minutes] = timeInput
+          ? timeInput.split(':')
+          : ['00', '00'];
+
+        targetDate = new Date(year, month - 1, day, hours, minutes);
+
+        // 验证日期是否有效
+        if (isNaN(targetDate.getTime())) {
+          alert('无效的日期或时间');
+          return;
+        }
+
+        // 更新倒计时和目标时间显示
+        updateCountdown();
+        updateTargetDateTime();
+        toggleDateSelector();
+
+        // 显示成功提示
+        showNotification('倒计时已更新');
+      }
+
+      // 切换全屏
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch((err) => {
+            showNotification(`全屏请求错误: ${err.message}`);
+          });
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        }
+        // 更新全屏按钮图标
+        setTimeout(updateFullscreenIcon, 100);
+      }
+
+      // 退出全屏
+      function exitFullscreen() {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+          // 更新全屏按钮图标
+          setTimeout(updateFullscreenIcon, 100);
+        }
+      }
+
+      // 更新全屏按钮图标
+      function updateFullscreenIcon() {
+        const fullscreenIcon = document.querySelector('#fullscreenBtn i');
+        if (document.fullscreenElement) {
+          fullscreenIcon.classList.remove('fa-expand');
+          fullscreenIcon.classList.add('fa-compress');
+        } else {
+          fullscreenIcon.classList.remove('fa-compress');
+          fullscreenIcon.classList.add('fa-expand');
+        }
+      }
+
+      // 显示通知
+      function showNotification(message) {
+        // 检查是否已存在通知元素
+        let notification = document.getElementById('notification');
+
+        if (!notification) {
+          notification = document.createElement('div');
+          notification.id = 'notification';
+          notification.className =
+            'fixed bottom-16 left-1/2 transform -translate-x-1/2 bg-dark text-white px-6 py-3 rounded-full shadow-lg opacity-0 transition-opacity duration-300 z-50';
+          document.body.appendChild(notification);
+        }
+
+        notification.textContent = message;
+        notification.classList.remove('opacity-0');
+        notification.classList.add('opacity-100');
+
+        setTimeout(() => {
+          notification.classList.remove('opacity-100');
+          notification.classList.add('opacity-0');
+        }, 3000);
+      }
+
+      // 切换主题
+      function toggleTheme() {
+        const html = document.documentElement;
+        if (html.classList.contains('dark')) {
+          html.classList.remove('dark');
+          localStorage.setItem('theme', 'light');
+        } else {
+          html.classList.add('dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        updateThemeIcon();
+        showNotification(html.classList.contains('dark') ? '已切换到深色主题' : '已切换到浅色主题');
+      }
+
+      // 更新主题图标
+      function updateThemeIcon() {
+        const themeIcon = document.getElementById('themeIcon');
+        if (document.documentElement.classList.contains('dark')) {
+          themeIcon.classList.remove('fa-sun-o');
+          themeIcon.classList.add('fa-moon-o');
+        } else {
+          themeIcon.classList.remove('fa-moon-o');
+          themeIcon.classList.add('fa-sun-o');
+        }
+      }
+
+      // 检查并应用保存的主题
+      (function() {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+          document.documentElement.classList.remove('dark');
+          updateThemeIcon();
+        }
+      })();
+    </script>
+  </body>
+</html>
