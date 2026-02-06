@@ -150,7 +150,7 @@
       const savedTargetDate = localStorage.getItem('savedTargetDate');
       const savedTargetTime = localStorage.getItem('savedTargetTime');
 
-      // 从localStorage获取保存的目标日期，如果没有则使用明天
+      // 从localStorage获取保存的目标日期,如果没有则使用明天
       let targetDate = savedTargetDate ? new Date(savedTargetDate) : tomorrow;
 
       // 初始化程序
@@ -197,25 +197,25 @@
           .addEventListener('click', toggleTheme);
 
         // 监听全屏状态变化
-        document.addEventListener('fullscreenchange'， updateFullscreenIcon);
+        document.addEventListener('fullscreenchange', updateFullscreenIcon);
 
         // 按ESC退出全屏
         document.addEventListener('keydown', (e) => {
-          if (e。key === 'Escape') {
+          if (e.key === 'Escape') {
             exitFullscreen();
           }
         });
 
         // 窗口大小变化时调整字体大小
-        window.addEventListener('resize'， adjustFontSize);
+        window.addEventListener('resize', adjustFontSize);
         adjustFontSize();
       });
 
       // 格式化日期为YYYY-MM-DD
       function formatDateForInput(date) {
         const year = date.getFullYear();
-        const month = String(date。getMonth() + 1).padStart(2, '0');
-        const day = String(date。getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
       }
 
@@ -252,7 +252,7 @@
           hour12: false,
         };
 
-        const formattedDate = targetDate.toLocaleString('zh-CN'， options);
+        const formattedDate = targetDate.toLocaleString('zh-CN', options);
         document.getElementById(
           'targetDateTime'
         ).textContent = `目标时间: ${formattedDate}`;
@@ -266,12 +266,12 @@
 
         // 根据数字长度估算字体大小
         let fontSize = Math.min(
-          containerWidth / (text。length * 0.6),
+          containerWidth / (text.length * 0.6),
           window.innerHeight * 0.4
         );
 
         // 设置最大和最小字体限制
-        fontSize = Math.max(Math。min(fontSize， 200), 40);
+        fontSize = Math.max(Math.min(fontSize, 200), 40);
 
         countdownElement.style.fontSize = `${fontSize}px`;
       }
